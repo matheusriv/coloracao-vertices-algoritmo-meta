@@ -1,3 +1,4 @@
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -22,7 +23,7 @@ public class GeradorInstancias {
         }
 
         File destino = new File(pasta, nomeArq);
-        try (PrintWriter pw = new PrintWriter(new FileWriter(destino))) {
+        try (PrintWriter pw = new PrintWriter(new BufferedWriter(new FileWriter(destino)))) {
             pw.println("c " + cabecalho);
             pw.println("p edge " + nVertices + " " + totalArestas);
             for (int u = 0; u < nVertices; u++) {
@@ -144,18 +145,17 @@ public class GeradorInstancias {
         File pasta = new File(DIR_INSTANCIAS);
         if (!pasta.exists()) pasta.mkdirs();
 
-        gerarMycielski("myciel3.col", 4);
-        gerarMycielski("myciel4.col", 5);
         gerarMycielski("myciel5.col", 6);
-        gerarQueen("queen5_5.col", 5);
         gerarQueen("queen6_6.col", 6);
-
-        gerarKPartidoOtimoConhecido("kpartido_100v_otimo8.col", 100, 8, 0.45, 202L);
-        gerarKPartidoOtimoConhecido("kpartido_250v_otimo12.col", 250, 12, 0.50, 505L);
         gerarKPartidoOtimoConhecido("kpartido_400v_otimo15.col", 400, 15, 0.55, 606L);
-
-        gerarErdosRenyi("erdos_60v.col", 60, 0.15, 101L);
         gerarErdosRenyi("erdos_400v.col", 400, 0.02, 303L);
+
+        gerarKPartidoOtimoConhecido("kpartido_1200v_otimo20.col", 1200, 20, 0.15, 1001L);
+        gerarErdosRenyi("erdos_1500v.col", 1500, 0.015, 1002L);
+        gerarKPartidoOtimoConhecido("kpartido_2500v_otimo25.col", 2500, 25, 0.10, 1003L);
+        gerarErdosRenyi("erdos_3500v.col", 3500, 0.008, 1004L);
+        gerarKPartidoOtimoConhecido("kpartido_5000v_otimo30.col", 5000, 30, 0.05, 1005L);
+        gerarErdosRenyi("erdos_6000v.col", 6000, 0.005, 1006L);
     }
 
     public static void main(String[] args) {
@@ -165,7 +165,7 @@ public class GeradorInstancias {
             System.out.println("\n=======================================================");
             System.out.println("     GERADOR DE INSTANCIAS DIMACS (.col) - GRAFOS      ");
             System.out.println("=======================================================");
-            System.out.println("1 - Criar pacote padrao de testes (10 instancias)");
+            System.out.println("1 - Criar pacote padrao de testes (10 instancias: ate 6000 vertices)");
             System.out.println("2 - Criar grafo aleatorio Erdos-Renyi G(n, p)");
             System.out.println("3 - Criar grafo k-partido com Otimo Conhecido");
             System.out.println("0 - Sair");
@@ -176,9 +176,10 @@ public class GeradorInstancias {
                 break;
             } else if (op.equals("1")) {
                 gerarConjuntoPadrao();
+                break;
             } else if (op.equals("2")) {
                 try {
-                    System.out.print("Nome do arquivo (ex: grafo100.col): ");
+                    System.out.print("Nome do arquivo (ex: grafo1000.col): ");
                     String nome = sc.nextLine().trim();
                     if (!nome.endsWith(".col")) nome += ".col";
 
@@ -192,12 +193,13 @@ public class GeradorInstancias {
                     long semente = Long.parseLong(sc.nextLine().trim());
 
                     gerarErdosRenyi(nome, n, p, semente);
+                    break;
                 } catch (Exception e) {
                     System.out.println("Entrada invalida.");
                 }
             } else if (op.equals("3")) {
                 try {
-                    System.out.print("Nome do arquivo (ex: kpartido250.col): ");
+                    System.out.print("Nome do arquivo (ex: kpartido2000.col): ");
                     String nome = sc.nextLine().trim();
                     if (!nome.endsWith(".col")) nome += ".col";
 
@@ -214,6 +216,7 @@ public class GeradorInstancias {
                     long semente = Long.parseLong(sc.nextLine().trim());
 
                     gerarKPartidoOtimoConhecido(nome, n, k, p, semente);
+                    break;
                 } catch (Exception e) {
                     System.out.println("Entrada invalida.");
                 }

@@ -21,7 +21,7 @@ Abra o terminal (Linux) ou Prompt de Comando / PowerShell (Windows) diretamente 
 Execute o comando abaixo para compilar todas as classes de uma só vez:
 
 ```bash
-javac Grafo.java AlgoritmoExato.java Principal.java GeradorInstancias.java
+javac Grafo.java AlgoritmoExato.java Principal.java 
 ```
 *(Em terminais Linux/macOS ou PowerShell: `javac *.java`)*
 
