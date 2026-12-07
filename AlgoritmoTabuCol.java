@@ -8,7 +8,7 @@ public class AlgoritmoTabuCol {
     private boolean[][] matAdj;
     private int[] melhorSolucao;
     private int menorNumCores;
-    private int coresIniciaisDSATUR;
+    private int coresIniciaisWelshPowell;
     private long iteracoesTotais;
     private long instanteInicial;
     private long tempoExecucaoMs;
@@ -20,7 +20,7 @@ public class AlgoritmoTabuCol {
         this.grafo = grafo;
         this.nVertices = grafo.getNumVertices();
         this.matAdj = grafo.getMatAdj();
-        this.timeoutMs = timeoutMs; 
+        this.timeoutMs = timeoutMs;
         this.melhorSolucao = new int[nVertices];
         this.rng = new Random(semente);
     }
@@ -30,9 +30,9 @@ public class AlgoritmoTabuCol {
         this.parouPorTimeout = false;
         this.instanteInicial = System.currentTimeMillis();
 
-        int[] corAtual = gerarSolucaoInicialDSATUR();
+        int[] corAtual = gerarSolucaoInicialWelshPowell();
         this.menorNumCores = obterMaiorCor(corAtual);
-        this.coresIniciaisDSATUR = this.menorNumCores;
+        this.coresIniciaisWelshPowell = this.menorNumCores;
         System.arraycopy(corAtual, 0, melhorSolucao, 0, nVertices);
 
         int maxIteracoesPorK = 100000;
@@ -65,11 +65,11 @@ public class AlgoritmoTabuCol {
     }
 
     private boolean otimizarComTabu(int[] cor, int k, int maxIter) {
-        int[][] conflitos = new int[nVertices][k + 1];
+        int[][] conflitos = new int[nVertices][k + 1] ;
         int totalConflitos = 0;
 
         for(int u = 0; u < nVertices; u++) {
-            for(int v = u + 1; v < nVertices; v++) {
+            for(int v = u + 1; v < nVertices; v++) { 
                 if(matAdj[u][v]) {
                     conflitos[u][cor[v]]++;
                     conflitos[v][cor[u]]++;
@@ -85,7 +85,7 @@ public class AlgoritmoTabuCol {
         int[][] listaTabu = new int[nVertices][k + 1];
         int melhorConflitoNesteK = totalConflitos;
 
-        for(int iter = 1; iter <= maxIter; iter++) {
+        for (int iter = 1; iter <= maxIter; iter++) {
             if((iter & 255) == 0 && System.currentTimeMillis() - instanteInicial > timeoutMs) {
                 parouPorTimeout = true;
                 return false;
@@ -98,16 +98,16 @@ public class AlgoritmoTabuCol {
             int melhorDelta = Integer.MAX_VALUE;
             int empates = 0;
 
-            for(int v = 0; v < nVertices; v++) {
+            for (int v = 0; v < nVertices; v++) {
                 int cAtual = cor[v];
                 if(conflitos[v][cAtual] == 0) continue;
 
-                for(int cNova = 1; cNova <= k; cNova++) {
+                for (int cNova = 1; cNova <= k; cNova++) {
                     if(cNova == cAtual) continue;
 
                     int delta = conflitos[v][cNova] - conflitos[v][cAtual];
                     boolean ehTabu = listaTabu[v][cNova] > iter;
-                    boolean aspiracao = (totalConflitos + delta < melhorConflitoNesteK); 
+                    boolean aspiracao = (totalConflitos + delta < melhorConflitoNesteK);
 
                     if(!ehTabu || aspiracao) {
                         if(delta < melhorDelta) {
@@ -126,7 +126,7 @@ public class AlgoritmoTabuCol {
                 }
             }
 
-            if(melhorV == -1)  {
+            if(melhorV == -1) {
                 return false;
             }
 
@@ -135,10 +135,10 @@ public class AlgoritmoTabuCol {
             totalConflitos += melhorDelta;
 
             int duracaoTabu = (int) (0.6 * totalConflitos) + rng.nextInt(10) + 1;
-            listaTabu[melhorV][corAntiga] = iter + duracaoTabu ;
+            listaTabu[melhorV][corAntiga] = iter + duracaoTabu;
 
-            for(int u = 0; u < nVertices; u++) {
-                if(matAdj[melhorV][u]) {
+            for (int u = 0; u < nVertices; u++) {
+                if (matAdj[melhorV][u]) {
                     conflitos[u][corAntiga]--;
                     conflitos[u][melhorNovaCor]++;
                 }
@@ -156,65 +156,55 @@ public class AlgoritmoTabuCol {
         return false;
     }
 
-    private int[] gerarSolucaoInicialDSATUR() {
-        int[] cor = new int[nVertices];
-        for(int passo = 0; passo < nVertices; passo++) {
-            int vEscolhido = -1;
-            int maxSat = -1;
-            int maxGrau = -1;
+    private int[] gerarSolucaoInicialWelshPowell() {
+        Integer[] ordem = new Integer[nVertices];
+        for (int i = 0; i < nVertices; i++) {
+            ordem[i] = i;
+        }
 
-            for(int v = 0; v < nVertices; v++) {
-                if (cor[v] == 0) {
-                    int sat = contarSaturacao(v, cor);
-                    int g = grafo.getGrau(v);
-                    if (sat > maxSat || (sat == maxSat && g > maxGrau)) {
-                        maxSat = sat;
-                        maxGrau = g;
-                        vEscolhido = v;
+        Arrays.sort(ordem, (a, b) -> Integer.compare(grafo.getGrau(b), grafo.getGrau(a)));
+
+        int[] cor = new int[nVertices];
+        int corAtual = 0;
+        int coloridos = 0;
+
+        while (coloridos < nVertices) {
+            corAtual++;
+            boolean[] indisponivel = new boolean[nVertices];
+
+            for(int i = 0; i < nVertices; i++) {
+                int v = ordem[i];
+                if (cor[v] == 0 && !indisponivel[v]) {
+                    cor[v] = corAtual;
+                    coloridos++;
+
+                    for(int u = 0; u < nVertices; u++){
+                        if (matAdj[v][u]) {
+                            indisponivel[u] = true;
+                        }
                     }
                 }
             }
-
-            boolean[] usadas = new boolean[nVertices + 2];
-            for(int u = 0; u < nVertices; u++) {
-                if (matAdj[vEscolhido][u] && cor[u] != 0) {
-                    usadas[cor[u]] = true;
-                }
-            }
-            int c = 1;
-            while (usadas[c]) c++;
-            cor[vEscolhido] = c;
         }
+
         return cor;
-    }
-
-    private int contarSaturacao(int v, int[] cor) {
-        boolean[] vistas = new boolean[nVertices + 1];
-        int cont = 0;
-        for(int u = 0; u < nVertices; u++) {
-            if(matAdj[v][u] && cor[u] != 0 && !vistas[cor[u]]) {
-                vistas[cor[u]] = true ;
-                cont++;
-            }
-        }
-        return cont;
     }
 
     private int obterMaiorCor(int[] cor) {
         int max = 0;
-        for (int c : cor) {
-            if(c > max) max = c;
+        for(int c : cor)  {
+            if (c > max) max = c;
         }
         return max;
     }
 
     public boolean conferirSolucao() {
-        for (int u = 0; u < nVertices; u++) {
-            if(melhorSolucao[u] <= 0 || melhorSolucao[u] > menorNumCores) {
+        for(int u = 0; u < nVertices; u++) {
+            if (melhorSolucao[u] <= 0 || melhorSolucao[u] > menorNumCores) {
                 return false;
             }
-            for (int v = u + 1; v < nVertices; v++) {
-                if(matAdj[u][v] && melhorSolucao[u] == melhorSolucao[v]) {
+            for(int v = u + 1; v < nVertices; v++) {
+                if (matAdj[u][v] && melhorSolucao[u] == melhorSolucao[v]) {
                     return false;
                 }
             }
@@ -226,8 +216,8 @@ public class AlgoritmoTabuCol {
         return menorNumCores;
     }
 
-    public int getCoresIniciaisDSATUR() {
-        return coresIniciaisDSATUR;
+    public int getCoresIniciaisWelshPowell() {
+        return coresIniciaisWelshPowell;
     }
 
     public long getTempoExecucaoMs() {
@@ -235,11 +225,11 @@ public class AlgoritmoTabuCol {
     }
 
     public long getIteracoesTotais() {
-        return iteracoesTotais;
+        return iteracoesTotais; 
     }
 
     public int[] getMelhorSolucao() {
-        return Arrays.copyOf(melhorSolucao, nVertices);
+        return Arrays.copyOf(melhorSolucao, nVertices) ;
     }
 
     public boolean isParouPorTimeout() {

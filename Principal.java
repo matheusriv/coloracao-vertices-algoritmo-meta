@@ -19,7 +19,7 @@ public class Principal {
         new File(DIR_INSTANCIAS).mkdirs();
         new File(DIR_RELATORIOS).mkdirs();
 
-        while(true) {
+        while (true) {
             System.out.println("\n=======================================================");
             System.out.println("  EXECUCAO META-HEURISTICA TABUCOL - COLORACAO GRAFOS  ");
             System.out.println("=======================================================");
@@ -32,10 +32,10 @@ public class Principal {
 
             String opcao = sc.nextLine().trim();
 
-            if(opcao.equals("0")) {
+            if (opcao.equals("0")) {
                 System.out.println("Programa finalizado.");
                 break;
-            } else if(opcao.equals("2")) {
+            } else if (opcao.equals("2")) {
                 File[] listaArquivos = listarArquivosInstancia();
                 if (listaArquivos == null || listaArquivos.length == 0) {
                     exibirAvisoPastaVazia();
@@ -43,14 +43,14 @@ public class Principal {
                 }
 
                 System.out.println("\n--- Casos de teste encontrados na pasta '" + DIR_INSTANCIAS + "/' ---");
-                for(int i = 0; i < listaArquivos.length; i++) {
+                for (int i = 0; i < listaArquivos.length; i++) {
                     System.out.printf("[%d] %s\n", (i + 1), listaArquivos[i].getName());
                 }
                 System.out.print("Escolha o numero do caso de teste (0 para cancelar): ");
 
                 try {
                     int idx = Integer.parseInt(sc.nextLine().trim());
-                    if(idx < 1 || idx > listaArquivos.length) {
+                    if (idx < 1 || idx > listaArquivos.length) {
                         continue;
                     }
 
@@ -58,7 +58,7 @@ public class Principal {
                     Grafo grafo = new Grafo();
 
                     System.out.println("\nProcessando '" + arquivoSelecionado.getName() + "' (" + numExecucoes + " execucoes)...");
-                    if(grafo.carregarArquivoDIMACS(arquivoSelecionado)) {
+                    if (grafo.carregarArquivoDIMACS(arquivoSelecionado)) {
                         String textoRelatorio = executarExperimentoInstancia(grafo, numExecucoes, timeoutMs);
                         System.out.println("\n" + textoRelatorio);
 
@@ -69,9 +69,9 @@ public class Principal {
                     System.out.println("Entrada invalida.");
                 }
 
-            } else if(opcao.equals("1")) {
+            } else if (opcao.equals("1")) {
                 File[] listaArquivos = listarArquivosInstancia();
-                if(listaArquivos == null || listaArquivos.length == 0) {
+                if (listaArquivos == null || listaArquivos.length == 0) {
                     exibirAvisoPastaVazia();
                     continue;
                 }
@@ -80,19 +80,20 @@ public class Principal {
                 for(File arq : listaArquivos) {
                     System.out.println("Resolvendo com Busca Tabu: " + arq.getName() + " (" + numExecucoes + " execucoes)...");
                     Grafo grafo = new Grafo();
-                    if(grafo.carregarArquivoDIMACS(arq)) {
+                    if (grafo.carregarArquivoDIMACS(arq)) {
                         String rel = executarExperimentoInstancia(grafo, numExecucoes, timeoutMs);
                         System.out.println(rel);
                         relatorioUnificado.append(rel).append("\n\n");
                     }
                 }
                 salvarArquivoRelatorio("relatorio_tabu_bateria_completa.txt", relatorioUnificado.toString());
+                break;
 
-            } else if(opcao.equals("3")) {
+            } else if (opcao.equals("3")) {
                 try {
                     System.out.print("Informe o novo tempo limite em segundos: ");
                     long seg = Long.parseLong(sc.nextLine().trim());
-                    if(seg > 0) {
+                    if (seg > 0) {
                         timeoutMs = seg * 1000;
                         System.out.println("Tempo limite ajustado para " + seg + " segundos.");
                     }
@@ -100,11 +101,11 @@ public class Principal {
                     System.out.println("Valor invalido.");
                 }
 
-            } else if(opcao.equals("4")) {
+            } else if (opcao.equals("4")) {
                 try {
                     System.out.print("Informe o numero de execucoes por instancia (ex: 10): ");
                     int n = Integer.parseInt(sc.nextLine().trim());
-                    if(n > 0) {
+                    if (n > 0) {
                         numExecucoes = n;
                         System.out.println("Numero de execucoes ajustado para " + n + ".");
                     }
@@ -126,7 +127,7 @@ public class Principal {
         int melhorCoresGlobal = Integer.MAX_VALUE;
         int[] melhorSolucaoGlobal = null;
         boolean melhorValida = false;
-        int coresDSATUR = 0;
+        int coresWelshPowell = 0;
 
         long somaCores = 0;
         long somaTempos = 0;
@@ -143,16 +144,16 @@ public class Principal {
 
             coresPorExecucao[exec] = cores;
             temposPorExecucao[exec] = tempo;
-            coresDSATUR = tabu.getCoresIniciaisDSATUR();
+            coresWelshPowell = tabu.getCoresIniciaisWelshPowell();
 
             somaCores += cores;
             somaTempos += tempo;
             somaIteracoes += tabu.getIteracoesTotais();
-            if(tabu.isParouPorTimeout()) {
+            if (tabu.isParouPorTimeout()) {
                 qtdTimeouts++;
             }
 
-            if(cores < melhorCoresGlobal) {
+            if (cores < melhorCoresGlobal) {
                 melhorCoresGlobal = cores;
                 melhorSolucaoGlobal = tabu.getMelhorSolucao();
                 melhorValida = tabu.conferirSolucao();
@@ -161,7 +162,7 @@ public class Principal {
 
         int vezesMelhorAlcancada = 0;
         for(int c : coresPorExecucao) {
-            if(c == melhorCoresGlobal) {
+            if (c == melhorCoresGlobal) {
                 vezesMelhorAlcancada++;
             }
         }
@@ -182,7 +183,7 @@ public class Principal {
         rel.append("Numero de Execucoes (Sementes 1..N): ").append(numExecucoes).append("\n");
         rel.append("----------------------------------------------------------------------\n");
         rel.append("ESTATISTICAS DAS EXECUCOES:\n");
-        rel.append("Cores Iniciais (DSATUR)            : ").append(coresDSATUR).append(" cores\n");
+        rel.append("Cores Iniciais (Welsh-Powell)      : ").append(coresWelshPowell).append(" cores\n");
         rel.append("Melhor Solucao Obtida              : ").append(melhorCoresGlobal).append(" cores\n");
         rel.append(String.format("Media das Melhores Solucoes        : %.2f cores\n", mediaCores));
         rel.append(String.format("Vezes que a Melhor foi Alcancada   : %d de %d (%.1f%%)\n",
@@ -193,7 +194,7 @@ public class Principal {
         rel.append("Verificacao da Melhor Solucao      : ").append(melhorValida ? "VALIDA (Sem conflitos de cor)" : "INVALIDA").append("\n");
         rel.append("----------------------------------------------------------------------\n");
         rel.append("DETALHAMENTO POR EXECUCAO (Cores / Tempo):\n");
-        for(int i = 0; i < numExecucoes; i++) {
+        for (int i = 0; i < numExecucoes; i++) {
             rel.append(String.format("Exec %2d (seed %2d): %2d cores (%d ms)\n",
                     (i + 1), (i + 1), coresPorExecucao[i], temposPorExecucao[i]));
         }
@@ -216,7 +217,7 @@ public class Principal {
     private static File[] listarArquivosInstancia() {
         File dir = new File(DIR_INSTANCIAS);
         File[] arquivos = dir.listFiles((d, nome) -> nome.endsWith(".col") || nome.endsWith(".txt"));
-        if(arquivos != null) {
+        if (arquivos != null) {
             Arrays.sort(arquivos);
         }
         return arquivos;
